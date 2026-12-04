@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"log"
 	"mime/multipart"
 	"net/http"
 	"os"
@@ -33,8 +32,6 @@ type WhatsappClient struct {
 }
 
 func NewWhatsappClient(ctx context.Context, apiURL string, accessToken string, client *http.Client) Whatsapp {
-	log.Printf("apiURL: %s", apiURL)
-	log.Printf("accessToken: %s", accessToken)
 	return &WhatsappClient{
 		Ctx:         ctx,
 		apiURL:      apiURL,
@@ -65,7 +62,6 @@ func (w *WhatsappClient) SendMessage(recipientWAID string, messageBody string) (
 	}
 	req.Header.Set("Content-Type", "application/json")
 	token := fmt.Sprintf("Bearer %s", w.accessToken)
-	log.Printf("token: %s", token)
 	req.Header.Set("Authorization", token)
 
 	resp, err := w.client.Do(req)
@@ -177,39 +173,32 @@ func (w *WhatsappClient) SendInteractiveButtons(recipientPhoneNumber string, men
 func (w *WhatsappClient) sendListMessage(message WhatsAppMessage) (*MessageResponse, error) {
 	jsonData, err := json.Marshal(message)
 	if err != nil {
-		fmt.Println("Ошибка кодирования JSON:", err)
-
+		return nil, fmt.Errorf("error marshaling JSON: %w", err)
 	}
-
-	log.Printf("JSON-сообщение: %s", string(jsonData))
 
 	req, err := http.NewRequest("POST", w.apiURL, bytes.NewBuffer(jsonData))
 	if err != nil {
-		fmt.Println("Ошибка создания HTTP-запроса:", err)
-
+		return nil, fmt.Errorf("error creating request: %w", err)
 	}
 
 	req.Header.Set("Content-Type", "application/json")
-	token := fmt.Sprintf("Bearer %s", w.accessToken)
-	log.Printf("token: %s", token)
-	req.Header.Set("Authorization", token)
+	req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", w.accessToken))
 
 	resp, err := w.client.Do(req)
 	if err != nil {
-		fmt.Println("Ошибка отправки HTTP-запроса:", err)
-		return nil, err
+		return nil, fmt.Errorf("error sending request: %w", err)
 	}
 	defer resp.Body.Close()
 
-	fmt.Println("Статус код:", resp.Status)
+	if resp.StatusCode >= 300 {
+		bodyBytes, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("error: received status code %d - %s", resp.StatusCode, string(bodyBytes))
+	}
 
 	var response MessageResponse
-	err = json.NewDecoder(resp.Body).Decode(&response)
-	if err != nil {
-		fmt.Println("Ошибка декодирования JSON ответа:", err)
-
+	if err := json.NewDecoder(resp.Body).Decode(&response); err != nil {
+		return nil, fmt.Errorf("error decoding response: %w", err)
 	}
-	fmt.Println("Тело ответа:", response)
 	return &response, nil
 }
 
@@ -315,7 +304,6 @@ func (w *WhatsappClient) sendWhatsAppMedia(recipientPhone, mediaID string) (*Mes
 		return nil, fmt.Errorf("failed to create HTTP request: %v", err)
 	}
 	token := fmt.Sprintf("Bearer %s", w.accessToken)
-	log.Printf("token: %s", token)
 	req.Header.Set("Authorization", token)
 	req.Header.Set("Content-Type", "application/json")
 
@@ -331,10 +319,8 @@ func (w *WhatsappClient) sendWhatsAppMedia(recipientPhone, mediaID string) (*Mes
 	var response MessageResponse
 	err = json.NewDecoder(resp.Body).Decode(&response)
 	if err != nil {
-		fmt.Println("Ошибка декодирования JSON ответа:", err)
-		return nil, err
+		return nil, fmt.Errorf("error decoding response: %w", err)
 	}
-	fmt.Println("Audio sent successfully!")
 	return &response, nil
 }
 
@@ -356,7 +342,6 @@ func (w *WhatsappClient) sendWhatsAppImage(recipientPhone, mediaID string) error
 		return fmt.Errorf("failed to create HTTP request: %v", err)
 	}
 	token := fmt.Sprintf("Bearer %s", w.accessToken)
-	log.Printf("token: %s", token)
 	req.Header.Set("Authorization", token)
 	req.Header.Set("Content-Type", "application/json")
 
@@ -371,7 +356,6 @@ func (w *WhatsappClient) sendWhatsAppImage(recipientPhone, mediaID string) error
 		return fmt.Errorf("error: received status code %d - %s", resp.StatusCode, string(bodyBytes))
 	}
 
-	fmt.Println("Image sent successfully!")
 	return nil
 }
 
@@ -396,7 +380,6 @@ func (w *WhatsappClient) SendWhatsAppLocation(recipientPhone string, latitude, l
 		return nil, fmt.Errorf("failed to create HTTP request: %v", err)
 	}
 	token := fmt.Sprintf("Bearer %s", w.accessToken)
-	log.Printf("token: %s", token)
 	req.Header.Set("Authorization", token)
 	req.Header.Set("Content-Type", "application/json")
 
@@ -411,13 +394,10 @@ func (w *WhatsappClient) SendWhatsAppLocation(recipientPhone string, latitude, l
 		return nil, fmt.Errorf("error: received status code %d - %s", resp.StatusCode, string(bodyBytes))
 	}
 
-	fmt.Println("Location sent successfully!")
-
 	var response MessageResponse
 	err = json.NewDecoder(resp.Body).Decode(&response)
 	if err != nil {
-		fmt.Println("Ошибка декодирования JSON ответа:", err)
-		return nil, err
+		return nil, fmt.Errorf("error decoding response: %w", err)
 	}
 
 	return &response, nil
