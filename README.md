@@ -1,6 +1,6 @@
 # whatsappdau
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/daulet140/whatsappdau.svg)](https://pkg.go.dev/github.com/daulet140/whatsappdau)
+[![CI](https://github.com/daulet140/whatsappdau/actions/workflows/ci.yml/badge.svg)](https://github.com/daulet140/whatsappdau/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Go Reference](https://pkg.go.dev/badge/github.com/daulet140/whatsappdau.svg)](https://pkg.go.dev/github.com/daulet140/whatsappdau)
 
 A lightweight Go client for the [WhatsApp Business Cloud API](https://developers.facebook.com/docs/whatsapp/cloud-api) (Meta Graph API).
 Built for chat-bot backends: send text, interactive menus, media and locations, mark messages as read and download incoming media.
